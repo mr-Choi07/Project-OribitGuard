@@ -1,0 +1,24 @@
+# Render 배포 설정 (https://render.com). 서버가 웹 화면(web-dist)과 API(/api)를 한 주소로 제공한다.
+# 웹 화면은 미리 빌드해 저장소에 포함했다. 앱을 고쳤다면: cd app && npm run build:web
+services:
+  - type: web
+    name: orbitguard
+    runtime: node
+    plan: free
+    buildCommand: cd server && npm ci --include=dev
+    startCommand: cd server && npx tsx src/index.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DEMO_MODE
+        value: "true"
+      - key: ADMIN_EMAILS
+        value: ""
+      - key: WEB_DIR
+        value: ../web-dist
+      - key: DATA_DIR
+        value: /tmp/orbitguard-data
+      # AI 키는 Render 대시보드(Environment)에서 직접 입력한다. 저장소에는 올리지 않는다.
+      - key: ANTHROPIC_API_KEY
+        sync: false

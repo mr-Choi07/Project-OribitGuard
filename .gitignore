@@ -4,7 +4,6 @@ node_modules/
 /server/data*/
 *.tsbuildinfo
 
-web-dist/
 .claude/
 *.zip
 server/.env.real
