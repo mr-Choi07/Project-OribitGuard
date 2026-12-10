@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "OrbitGuard",
+    "slug": "orbitguard",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "orbitguard",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.seungjae.orbitguard" },
+    "android": { "package": "com.seungjae.orbitguard", "edgeToEdgeEnabled": true },
+    "web": { "output": "single", "bundler": "metro" },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": true }
+  }
+}

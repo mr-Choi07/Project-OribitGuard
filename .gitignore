@@ -1,0 +1,14 @@
+node_modules/
+.expo/
+.env
+/server/data*/
+*.tsbuildinfo
+
+web-dist/
+.claude/
+*.zip
+server/.env.real
+docs/PRESENTATION.md
+docs/PRESENTATION_NOTES.md
+docs/CHANGES.md
+docs/DEMO.md
