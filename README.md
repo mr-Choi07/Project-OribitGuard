@@ -82,5 +82,5 @@ MISS_DISTANCE가 0 이하이거나 50,000m 초과면 데이터 오류(경고 배
 
 - 지상궤적은 지도 타일 없이 위경도 격자 위에 그린다 (Expo Go에서 별도 지도 키 없이 동작시키기 위함).
 - 거리-시간 그래프는 TLE 전파 기반 추정이라 SOCRATES 최근접 거리와 차이가 날 수 있다.
-- Expo Go에서는 푸시 토큰 발급이 제한된다. FCM은 개발 빌드(EAS)에서 검증해야 한다.
+- Expo Go에서는 푸시 토큰 발급이 제한된다. 안드로이드 APK(`cd app/android && ./gradlew assembleRelease`, `app/google-services.json` 필요)로 빌드하면 FCM을 받는다.
 - Firestore는 실제 프로젝트(project-orbitguard)에 읽기·쓰기를 확인했다. 배포 서버(Render)는 서비스 계정 키를 넣기 전까지 로컬 JSON 저장소를 쓴다.
