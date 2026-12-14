@@ -11,6 +11,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "22"
+      - key: FIREBASE_PROJECT_ID
+        value: project-orbitguard
       - key: DEMO_MODE
         value: "true"
       - key: ADMIN_EMAILS

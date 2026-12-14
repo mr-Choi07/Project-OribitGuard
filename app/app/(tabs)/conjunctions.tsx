@@ -1,5 +1,6 @@
+import { useLocalSearchParams } from 'expo-router';
 import { SlidersHorizontal } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { BottomSheet } from '@/components/BottomSheet';
 import { EventCard } from '@/components/EventCard';
@@ -19,7 +20,16 @@ interface ListResponse {
 export default function ConjunctionsScreen() {
   const [satId, setSatId] = useState<number | null>(null);
   const [levels, setLevels] = useState<RiskLevel[]>([]); // 빈 배열 = 전체
+  const [soon, setSoon] = useState(false); // 앞으로 24시간 안의 이벤트만
   const [sheet, setSheet] = useState(false);
+  // 홈 위험 요약 카드에서 넘어오면 그 조건으로 필터를 맞춘다 (OG-F-002). at 은 같은 조건을 다시 눌러도 적용되게 하는 값
+  const params = useLocalSearchParams<{ levels?: string; within?: string; at?: string }>();
+  useEffect(() => {
+    if (!params.at) return;
+    setLevels(params.levels ? (params.levels.split(',') as RiskLevel[]) : []);
+    setSoon(params.within === '24');
+    setSatId(null);
+  }, [params.at, params.levels, params.within]);
   const sats = useApi(() => api.get<Satellite[]>('/satellites'));
   const { data, error, loading, refreshing, reload } = useApi(
     () => api.get<ListResponse>(`/conjunctions?days=14${satId ? `&satId=${satId}` : ''}`),
@@ -27,16 +37,21 @@ export default function ConjunctionsScreen() {
   );
 
   const shown = useMemo(
-    () => (data?.events ?? []).filter((e) => levels.length === 0 || (e.risk && levels.includes(e.risk.RISK_LEVEL_CD))),
-    [data, levels],
+    () =>
+      (data?.events ?? []).filter(
+        (e) =>
+          (levels.length === 0 || (e.risk && levels.includes(e.risk.RISK_LEVEL_CD))) &&
+          (!soon || new Date(e.TCA_DTM).getTime() <= Date.now() + 24 * 3600 * 1000),
+      ),
+    [data, levels, soon],
   );
-  const filterCount = (satId ? 1 : 0) + levels.length;
+  const filterCount = (satId ? 1 : 0) + levels.length + (soon ? 1 : 0);
   const toggleLevel = (l: RiskLevel): void => setLevels((p) => (p.includes(l) ? p.filter((x) => x !== l) : [...p, l]));
 
   return (
     <Screen
       title="충돌분석"
-      subtitle={`향후 14일 · 위험도 높은 순${filterCount ? ` · 필터 ${filterCount}` : ''}`}
+      subtitle={`${soon ? '앞으로 24시간' : '향후 14일'} · 위험도 높은 순${filterCount ? ` · 필터 ${filterCount}` : ''}`}
       refreshing={refreshing}
       onRefresh={() => void reload()}
       right={
@@ -64,6 +79,14 @@ export default function ConjunctionsScreen() {
       </View>
 
       <BottomSheet visible={sheet} title="필터" onClose={() => setSheet(false)}>
+        <Text style={s.label}>기간</Text>
+        <View style={s.wrap}>
+          {[false, true].map((v) => (
+            <TouchableOpacity key={String(v)} onPress={() => setSoon(v)} style={[s.chip, soon === v && s.chipOn]}>
+              <Text style={[s.chipText, soon === v && { color: colors.onPrimary }]}>{v ? '24시간 안' : '14일'}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
         <Text style={s.label}>위험도</Text>
         <View style={s.wrap}>
           {RISK_ORDER.map((l) => {
@@ -92,7 +115,7 @@ export default function ConjunctionsScreen() {
           </>
         ) : null}
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 6 }}>
-          <Button label="초기화" variant="ghost" onPress={() => { setLevels([]); setSatId(null); }} style={{ flex: 1 }} />
+          <Button label="초기화" variant="ghost" onPress={() => { setLevels([]); setSatId(null); setSoon(false); }} style={{ flex: 1 }} />
           <Button label={`${shown.length}건 보기`} onPress={() => setSheet(false)} style={{ flex: 2 }} />
         </View>
       </BottomSheet>

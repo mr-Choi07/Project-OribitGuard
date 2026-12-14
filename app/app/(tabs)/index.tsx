@@ -3,13 +3,13 @@ import { User } from 'lucide-react-native';
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ActionCard } from '@/components/EventCard';
-import { Button, Card, Empty, ErrorBox, Loading, Pill, Screen, SectionTitle } from '@/components/ui';
+import { Button, Card, Empty, ErrorBox, Loading, Pill, RiskBadge, Screen, SectionTitle } from '@/components/ui';
 import { colors, riskColors } from '@/constants/theme';
 import { useAuth } from '@/context/AuthContext';
 import { Glossary } from '@/components/Glossary';
 import { api } from '@/lib/api';
-import { fmtAge } from '@/lib/format';
-import type { ActionItem, RiskSummary, SatelliteStatus } from '@/lib/types';
+import { fmtAge, fmtDateTime } from '@/lib/format';
+import type { ActionItem, ConjunctionEvent, RiskLevel, RiskSummary, SatelliteStatus } from '@/lib/types';
 import { useApi } from '@/lib/useApi';
 import { useDemo } from '@/lib/useDemo';
 
@@ -19,6 +19,7 @@ interface HomeData {
   summary: RiskSummary;
   sats: SatelliteStatus[];
   actions: { items: ActionItem[]; total: number };
+  upcoming: ConjunctionEvent | null;
 }
 
 export default function HomeScreen() {
@@ -28,12 +29,13 @@ export default function HomeScreen() {
   const [seeding, setSeeding] = useState(false);
   const [seedError, setSeedError] = useState<string | null>(null);
   const { data, error, loading, refreshing, reload } = useApi<HomeData>(async () => {
-    const [summary, sats, actions] = await Promise.all([
+    const [summary, sats, actions, upcoming] = await Promise.all([
       api.get<RiskSummary>('/risk/summary'),
       api.get<SatelliteStatus[]>('/satellites/status'),
       api.get<{ items: ActionItem[]; total: number }>('/actions'),
+      api.get<{ event: ConjunctionEvent | null }>('/conjunctions/upcoming'),
     ]);
-    return { summary, sats, actions };
+    return { summary, sats, actions, upcoming: upcoming.event };
   });
 
   const seedDemo = async (): Promise<void> => {
@@ -48,6 +50,10 @@ export default function HomeScreen() {
       setSeeding(false);
     }
   };
+
+  // 위험 요약 → 충돌분석 (필터 적용, OG-F-002)
+  const openFiltered = (levels: RiskLevel[]): void =>
+    router.push({ pathname: '/(tabs)/conjunctions', params: { levels: levels.join(','), within: '24', at: String(Date.now()) } });
 
   const now = new Date();
   const dateLabel = `${now.getMonth() + 1}월 ${now.getDate()}일 ${WEEKDAYS[now.getDay()]}요일`;
@@ -84,7 +90,7 @@ export default function HomeScreen() {
 
       {data && data.summary.satelliteCount > 0 ? (
         <>
-          <TouchableOpacity activeOpacity={0.9} onPress={() => router.push('/(tabs)/conjunctions')}>
+          <TouchableOpacity activeOpacity={0.9} onPress={() => openFiltered([])}>
             <View style={s.hero}>
               <Text style={s.heroEyebrow}>앞으로 24시간</Text>
               <Text style={s.heroNumber}>{total}<Text style={s.heroUnit}>건</Text></Text>
@@ -93,12 +99,26 @@ export default function HomeScreen() {
                 {total === 0 ? '확인할 이벤트가 없어요' : data.actions.total === 0 ? '지금 조치가 필요한 건은 없어요' : `먼저 처리할 건 ${data.actions.total}건이에요 (아래 목록)`}
               </Text>
               <View style={s.stats}>
-                <Stat label="고위험" value={data.summary.counts.high} color={riskColors.CRITICAL} />
-                <Stat label="주의" value={data.summary.counts.caution} color={riskColors.MEDIUM} />
-                <Stat label="안전" value={data.summary.counts.safe} color={riskColors.SAFE} />
+                <Stat label="고위험" value={data.summary.counts.high} color={riskColors.CRITICAL} onPress={() => openFiltered(['CRITICAL', 'HIGH'])} />
+                <Stat label="주의" value={data.summary.counts.caution} color={riskColors.MEDIUM} onPress={() => openFiltered(['MEDIUM'])} />
+                <Stat label="안전" value={data.summary.counts.safe} color={riskColors.SAFE} onPress={() => openFiltered(['LOW', 'SAFE'])} />
               </View>
             </View>
           </TouchableOpacity>
+
+          {/* OG-F-004: 가장 임박한 고위험 이벤트 1건. 없으면 숨긴다 */}
+          {data.upcoming ? (
+            <TouchableOpacity activeOpacity={0.85} onPress={() => router.push({ pathname: '/event/[id]', params: { id: String(data.upcoming!.EVENT_ID) } })}>
+              <View style={[s.banner, { borderColor: riskColors[data.upcoming.risk?.RISK_LEVEL_CD ?? 'HIGH'] }]}>
+                <View style={s.bannerTop}>
+                  <Text style={s.bannerEyebrow}>임박 고위험 이벤트</Text>
+                  <RiskBadge level={data.upcoming.risk?.RISK_LEVEL_CD ?? 'HIGH'} />
+                </View>
+                <Text style={s.satName}>{data.upcoming.SAT_NAME} ↔ {data.upcoming.TARGET_OBJ_NAME}</Text>
+                <Text style={s.satSub}>최근접 예정 {fmtDateTime(data.upcoming.TCA_DTM)} · 눌러서 상세 리포트</Text>
+              </View>
+            </TouchableOpacity>
+          ) : null}
 
           <SectionTitle>{`지금 조치 필요${data.actions.total ? ` · ${data.actions.total}건` : ''}`}</SectionTitle>
           {data.actions.items.length === 0 ? (
@@ -131,15 +151,15 @@ export default function HomeScreen() {
   );
 }
 
-function Stat({ label, value, color }: { label: string; value: number; color: string }) {
+function Stat({ label, value, color, onPress }: { label: string; value: number; color: string; onPress: () => void }) {
   return (
-    <View style={{ flex: 1 }}>
+    <TouchableOpacity style={{ flex: 1 }} onPress={onPress} accessibilityLabel={`${label} ${value}건 보기`}>
       <View style={s.statTop}>
         <View style={[s.statDot, { backgroundColor: color }]} />
         <Text style={s.statLabel}>{label}</Text>
       </View>
       <Text style={s.statValue}>{value}</Text>
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -156,6 +176,9 @@ const s = StyleSheet.create({
   statDot: { width: 7, height: 7, borderRadius: 4 },
   statLabel: { color: 'rgba(255,255,255,0.82)', fontSize: 13 },
   statValue: { color: '#fff', fontSize: 28, fontWeight: '800', marginTop: 4 },
+  banner: { borderWidth: 1.5, borderRadius: 20, padding: 16, backgroundColor: colors.bg },
+  bannerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  bannerEyebrow: { color: colors.textMuted, fontSize: 13, fontWeight: '800' },
   allClear: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   more: { color: colors.textMuted, fontSize: 14, fontWeight: '700', textAlign: 'center', paddingVertical: 4 },
   satRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 16 },

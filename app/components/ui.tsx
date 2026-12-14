@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   ActivityIndicator,
+  Animated,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -121,6 +122,29 @@ export function Loading() {
     <View style={s.center}>
       <ActivityIndicator color={colors.text} />
     </View>
+  );
+}
+
+// 모양을 미리 보여 주는 자리표시자 (OG-F-010: 연산이 늦을 때)
+export function Skeleton({ height, lines = 0 }: { height: number; lines?: number }) {
+  const opacity = React.useRef(new Animated.Value(0.45)).current;
+  React.useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, { toValue: 1, duration: 650, useNativeDriver: false }),
+        Animated.timing(opacity, { toValue: 0.45, duration: 650, useNativeDriver: false }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+  return (
+    <Animated.View accessibilityLabel="불러오는 중" style={{ opacity, gap: 8 }}>
+      <View style={{ height, borderRadius: 14, backgroundColor: colors.bgSurface }} />
+      {Array.from({ length: lines }, (_, i) => (
+        <View key={i} style={{ height: 12, borderRadius: 6, backgroundColor: colors.bgSurface, width: i === lines - 1 ? '60%' : '100%' }} />
+      ))}
+    </Animated.View>
   );
 }
 

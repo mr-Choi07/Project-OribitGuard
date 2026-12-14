@@ -6,7 +6,7 @@ import { ManeuverSim } from '@/components/ManeuverSim';
 import { NoThrusterGuide } from '@/components/NoThrusterGuide';
 import { PlanBanner, PlanTimeline } from '@/components/PlanPanel';
 import { ResponsePanel } from '@/components/ResponsePanel';
-import { Card, ErrorBox, Loading, Pill, RiskBadge, Row, Screen, SectionTitle } from '@/components/ui';
+import { Card, ErrorBox, Loading, Pill, RiskBadge, Row, Screen, SectionTitle, Skeleton } from '@/components/ui';
 import { Glossary } from '@/components/Glossary';
 import { colors, riskLabels } from '@/constants/theme';
 import { api } from '@/lib/api';
@@ -149,7 +149,7 @@ export default function EventScreen() {
 
           <SectionTitle>거리 변화</SectionTitle>
           <Card>
-            {series.loading ? <Loading /> : null}
+            {series.loading ? <Skeleton height={230} lines={2} /> : null}
             {series.error ? <ErrorBox message={series.error} onRetry={() => void series.reload()} /> : null}
             {series.data ? (
               <>

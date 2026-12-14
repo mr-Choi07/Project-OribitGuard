@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Text, TouchableOpacity, View, type LayoutChangeEvent } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
@@ -70,6 +70,7 @@ export function DistanceChart({ series, tca, missKm, uncertaintyFactor, relVelFa
   const [win, setWin] = useState(10);
   const [cursor, setCursor] = useState<number | null>(null);
   const [width, setWidth] = useState(0);
+  const pinchStart = useRef(10); // 핀치를 시작할 때의 보는 범위(분)
 
   const view = useMemo(() => {
     const pts = series.filter((p) => Math.abs(p.offsetMin) <= win && p.distanceKm > 0);
@@ -116,9 +117,21 @@ export function DistanceChart({ series, tca, missKm, uncertaintyFactor, relVelFa
     .activeOffsetX([-6, 6])
     .failOffsetY([-14, 14])
     .onBegin((e) => setFromX(e.x))
-    .onUpdate((e) => setFromX(e.x));
+    .onUpdate((e) => setFromX(e.x))
+    .onEnd(() => setCursor(null)); // 손을 떼면 최근접 값으로 (탭한 위치는 남긴다)
   const tap = Gesture.Tap().runOnJS(true).onEnd((e) => setFromX(e.x));
-  const gesture = Gesture.Race(pan, tap);
+  // 두 손가락으로 벌리면 확대, 오므리면 축소 (±2분 ~ ±24시간)
+  const pinch = Gesture.Pinch()
+    .runOnJS(true)
+    .onBegin(() => {
+      pinchStart.current = win;
+    })
+    .onUpdate((e) => {
+      if (!(e.scale > 0)) return;
+      setWin(Math.min(1440, Math.max(2, pinchStart.current / e.scale)));
+      setCursor(null);
+    });
+  const gesture = Gesture.Simultaneous(pinch, Gesture.Race(pan, tap));
 
   const cur = cursor !== null ? view.pts[Math.min(cursor, view.pts.length - 1)] : undefined;
   const shownDist = cur ? cur.distanceKm : missKm;
@@ -127,7 +140,7 @@ export function DistanceChart({ series, tca, missKm, uncertaintyFactor, relVelFa
     if (m === 0) return '최근접';
     const sign = m < 0 ? '−' : '+';
     const a = Math.abs(m);
-    return a >= 60 ? `${sign}${a / 60}시간` : `${sign}${a}분`;
+    return a >= 60 ? `${sign}${+(a / 60).toFixed(1)}시간` : `${sign}${+a.toFixed(1)}분`;
   };
   const missY = view.y(missKm);
   const flip = view.x(0) > W * 0.62;
@@ -142,7 +155,7 @@ export function DistanceChart({ series, tca, missKm, uncertaintyFactor, relVelFa
           </Text>
           <Text style={{ color: colors.text, fontSize: 30, fontWeight: '900', letterSpacing: -1, marginTop: 2 }}>{fmtKm(shownDist)}</Text>
         </View>
-        <Text style={{ color: colors.textSubtle, fontSize: 12 }}>{cur ? '손을 떼면 최근접으로 돌아가요' : '그래프를 좌우로 훑어보세요'}</Text>
+        <Text style={{ color: colors.textSubtle, fontSize: 12 }}>{cur ? '손을 떼면 최근접으로 돌아가요' : '좌우로 훑기 · 두 손가락으로 확대'}</Text>
       </View>
 
       <GestureDetector gesture={gesture}>
