@@ -39,6 +39,9 @@ export async function request<T>(
 ): Promise<T> {
   const token = await tokenProvider();
   let res: Response;
+  // React Native 에는 AbortSignal.timeout 이 없어서 직접 타이머로 끊는다
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       method,
@@ -47,10 +50,12 @@ export async function request<T>(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: abort.signal,
     });
   } catch {
     throw new ApiError(0, 'NETWORK', '서버에 연결할 수 없습니다. 네트워크를 확인해주세요');
+  } finally {
+    clearTimeout(timer);
   }
   if (res.status === 204) return undefined as T;
   const data: unknown = await res.json().catch(() => null);
