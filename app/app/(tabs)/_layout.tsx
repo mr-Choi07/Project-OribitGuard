@@ -1,17 +1,20 @@
 import { Tabs } from 'expo-router';
 import { Bell, Bot, Home, Satellite, ShieldAlert } from 'lucide-react-native';
 import React from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/constants/theme';
 
 // 홈 | 위성 | 충돌분석 | 알림 | AI
 export default function TabLayout() {
+  // 안드로이드 제스처 바·아이폰 홈 표시줄이 탭 글자를 가리지 않게 그 높이만큼 늘린다
+  const { bottom } = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: colors.text,
         tabBarInactiveTintColor: colors.textSubtle,
-        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border, height: 62, paddingTop: 6 },
+        tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border, height: 62 + bottom, paddingTop: 6, paddingBottom: bottom },
         tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
       }}
     >

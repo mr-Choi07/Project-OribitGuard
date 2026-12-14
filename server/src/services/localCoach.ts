@@ -8,8 +8,9 @@ import type { SatelliteView } from './satellites.ts';
 const LEVEL_KO: Record<RiskLevel, string> = { CRITICAL: '위급', HIGH: '고위험', MEDIUM: '주의', LOW: '낮음', SAFE: '안전' };
 
 const fmtTca = (iso: string): string => {
-  const d = new Date(iso);
-  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  // 서버 시간대와 무관하게 한국 시간으로 적는다 (배포 서버는 UTC)
+  const d = new Date(new Date(iso).getTime() + 9 * 3_600_000);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 };
 const fmtDist = (m: number): string => (m >= 1000 ? `${(m / 1000).toFixed(2)}km` : `${Math.round(m)}m`);
 
