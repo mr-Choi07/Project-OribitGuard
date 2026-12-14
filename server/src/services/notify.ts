@@ -22,7 +22,7 @@ export async function alarmEnabled(userId: string, level: RiskLevel): Promise<bo
 async function sendPush(token: string | null | undefined, title: string, body: string, data: Record<string, string>): Promise<boolean> {
   if (!token || !firestore) return false; // 서비스계정(자격증명)이 있을 때만 FCM 발송
   try {
-    await getMessaging().send({ token, notification: { title, body }, data });
+    await getMessaging().send({ token, notification: { title, body }, data, android: { priority: 'high', notification: { channelId: 'default' } } });
     return true;
   } catch (err) {
     console.warn('[fcm] send failed:', (err as { code?: string; message?: string }).code ?? (err as Error).message);

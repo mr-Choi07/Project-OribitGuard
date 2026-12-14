@@ -8,9 +8,9 @@
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.seungjae.orbitguard" },
-    "android": { "package": "com.seungjae.orbitguard", "edgeToEdgeEnabled": true },
+    "android": { "package": "com.seungjae.orbitguard", "edgeToEdgeEnabled": true, "googleServicesFile": "./google-services.json" },
     "web": { "output": "single", "bundler": "metro" },
-    "plugins": ["expo-router"],
+    "plugins": ["expo-router", "expo-notifications"],
     "experiments": { "typedRoutes": true }
   }
 }

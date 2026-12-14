@@ -9,6 +9,14 @@ export async function registerPushToken(): Promise<void> {
     const Device = await import('expo-device');
     if (!Device.isDevice) return;
     const Notifications = await import('expo-notifications');
+    // 앱을 보고 있는 동안에도 알림을 띄운다
+    Notifications.setNotificationHandler({
+      handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+    });
+    // 안드로이드 13+ 는 채널이 있어야 권한 요청 창이 뜬다
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync('default', { name: '근접 이벤트 경보', importance: Notifications.AndroidImportance.MAX });
+    }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
     if (status !== 'granted') return;

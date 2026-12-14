@@ -11,3 +11,6 @@ docs/PRESENTATION.md
 docs/PRESENTATION_NOTES.md
 docs/CHANGES.md
 docs/DEMO.md
+app/android/
+app/google-services.json
+*.apk
